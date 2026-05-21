@@ -1,0 +1,182 @@
+---
+title: "DS PSS 12"
+author: "Hripsime Voskanyan"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+dplyr is one of the core packages in the tidyverse for data manipulation in R. It provides a consistent and intuitive set of functions—called verbs—for manipulating data frames (or tibbles), such as:
+
+filter() – select rows based on conditions
+
+select() – choose specific columns
+
+mutate() – create or modify columns
+
+arrange() – reorder rows
+
+summarise() – collapse data to summary stats
+
+group_by() – perform operations by group
+
+Combined with the pipe operator %>%, dplyr allows you to write expressive, readable code that transforms data step-by-step.
+
+```{r}
+library(dplyr)
+
+set.seed(42)
+students <- tibble(
+  StudentID = 1001:1050,
+  Name = paste("Student", 1:50),
+  Department = sample(c("Math", "CS", "Physics", "Biology"), 50, replace = TRUE),
+  GPA = round(runif(50, 2.0, 4.0), 2),
+  Credits = sample(80:140, 50, replace = TRUE),
+  Honors = sample(c(TRUE, FALSE), 50, replace = TRUE, prob = c(0.3, 0.7))
+)
+
+```
+
+Generate a summary for each department that includes:
+
+- Number of students
+
+- Average GPA
+
+- Percentage of students with honors
+```{r}
+students %>% group_by(Department) %>% summarise(meangpa=mean(GPA), honors_per = sum(Honors)/50*100)
+```
+
+
+
+
+
+
+
+
+
+
+
+
+```{r}
+students %>%
+  group_by(Department) %>%
+  summarise(
+    Count = n(),
+    Avg_GPA = round(mean(GPA), 2),
+    Honors_Percent = paste(round(mean(Honors) * 100, 1), "%")
+  )
+
+```
+
+Find the top 5 students by GPA in each department, but only include students who:
+
+- Have more than 100 credits
+
+- Have an honors designation
+
+```{r}
+students %>% group_by(Department) %>% filter(Credits>100, Honors==TRUE) %>% arrange(desc(GPA)) %>% slice(1:5)
+```
+
+
+
+
+
+
+
+```{r}
+students %>%
+  filter(Credits > 100, Honors == TRUE) %>%
+  group_by(Department) %>%
+  arrange(desc(GPA)) %>%
+  slice_head(n = 5)
+
+```
+
+
+Problem 2:
+```{r}
+set.seed(2024)
+movies <- tibble(
+  MovieID = 1:100,
+  Title = paste("Movie", 1:100),
+  Genre = sample(c("Action", "Drama", "Comedy", "Sci-Fi", "Horror"), 100, replace = TRUE),
+  Year = sample(2000:2023, 100, replace = TRUE),
+  Rating = round(runif(100, 1.0, 5.0), 1),
+  Reviews = sample(50:10000, 100, replace = TRUE),
+  Budget_M = round(runif(100, 1, 300), 1),  # in millions
+  Revenue_M = round(runif(100, 0, 1000), 1) # in millions
+)
+```
+
+
+For each genre:
+
+Include only movies with at least 100 reviews
+
+Calculate:
+
+- Average budget and revenue
+
+- Average profit margin = (Revenue−Budget)/Budget
+
+Return the top 3 most profitable genres based on profit margin
+
+
+```{r}
+movies %>% filter(Reviews>=100) %>% group_by(Genre) %>% summarise(avgbudget = mean(Budget_M), avgrevenue = mean(Revenue_M), margin = mean((Revenue_M - Budget_M)/Budget_M)) %>% arrange(desc(margin)) %>% slice_head(n=3)
+```
+
+
+
+
+
+
+```{r}
+movies %>%
+  filter(Reviews >= 100) %>%
+  mutate(Profit_Margin = (Revenue_M - Budget_M) / Budget_M) %>%
+  group_by(Genre) %>%
+  summarise(
+    Avg_Budget = round(mean(Budget_M), 1),
+    Avg_Revenue = round(mean(Revenue_M), 1),
+    Avg_Profit_Margin = round(mean(Profit_Margin), 2)
+  ) %>%
+  arrange(desc(Avg_Profit_Margin)) %>%
+  slice_head(n = 3)
+
+```
+
+Find “underrated blockbusters”, defined as movies that:
+
+- Earned over 10x their budget (Revenue ≥ 10 × Budget)
+
+- Have a rating below 3.0
+
+- Have over 1000 reviews
+
+
+Return only the top 2 of these by profit-to-budget ratio, and display: Title, Genre, Rating, Reviews, Budget_M, Revenue_M
+
+
+
+```{r}
+movies %>% filter(Rating<3, Reviews>1000, Revenue_M >= 10 * Budget_M) %>% arrange(desc(Revenue_M/Budget_M)) %>% slice_head(n=2) %>% select(Title, Genre, Rating, Reviews, Budget_M, Revenue_M)
+```
+
+
+```{r}
+movies %>%
+  mutate(ROI = Revenue_M / Budget_M) %>%
+  filter(ROI >= 10, Rating < 3.0, Reviews > 1000) %>%
+  arrange(desc(ROI)) %>%
+  select(Title, Genre, Rating, Reviews, Budget_M, Revenue_M, ROI) %>%
+  slice_head(n = 5)
+
+```
+
+
